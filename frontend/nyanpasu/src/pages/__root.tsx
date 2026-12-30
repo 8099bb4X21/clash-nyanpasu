@@ -23,6 +23,7 @@ import { BlockTaskProvider } from '@/components/providers/block-task-provider'
 import CustomCssProvider from '@/components/providers/custom-css-provider'
 import { FeedbackProvider } from '@/components/providers/feedback-provider'
 import { LanguageProvider } from '@/components/providers/language-provider'
+import RouteMemorySync from '@/components/providers/route-memory-sync'
 import SystemBackHandler from '@/components/providers/system-back-handler'
 import SystemBarsSync from '@/components/providers/system-bars-sync'
 import SystemFontSync from '@/components/providers/system-font-sync'
@@ -421,6 +422,7 @@ function AuthenticatedApp() {
             <FeedbackProvider>
               <ImportUrlProvider>
                 <WindowReadyReporter canRead={canReadSettings} />
+                <RouteMemorySync />
                 <SystemFontSync />
                 <MutationDegradationNotifier
                   handler={degradationHandler}

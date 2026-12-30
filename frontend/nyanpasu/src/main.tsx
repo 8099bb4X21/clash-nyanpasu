@@ -20,6 +20,7 @@ import '@nyanpasu/theme/styles/theme.css'
 import './assets/styles/index.css'
 import './assets/styles/tailwind.css'
 import {
+  createWindowAdapter,
   detectRuntime,
   isStandaloneLuciDirectOpen,
   LUCI_OVERVIEW_PATH,
@@ -35,6 +36,7 @@ import {
   registerInAppNavigator,
   routerNavigator,
 } from '@/utils/in-app-navigation'
+import { restoreRememberedRoute } from '@/utils/route-memory'
 import { applyDocumentFont, getCachedSystemFont } from '@/utils/system-font'
 import {
   applyDocumentThemeMode,
@@ -85,6 +87,16 @@ applyThemeStyle(getCachedTheme())
 
 // the user's CSS follows it, as last resolved
 applyCachedCustomCss()
+
+// The main window is built at `/main`, which redirects to the dashboard. Give
+// it the page it showed last time instead, before the router reads the address.
+if (
+  runtime.bridge === 'tauri' &&
+  runtime.platform.surface === 'desktop' &&
+  createWindowAdapter(runtime.bridge)?.label() === 'main'
+) {
+  restoreRememberedRoute(window.location.pathname)
+}
 
 // Set up a Router instance. The LuCI dialog keeps its route in memory: its
 // document URL is one fixed endpoint, so the address bar cannot hold a route.

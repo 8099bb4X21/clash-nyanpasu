@@ -43,7 +43,7 @@ import {
   useProxyMode,
   type MemberState,
 } from '@nyanpasu/query'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Navigate } from '@tanstack/react-router'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import {
   FilterDrawerButton,
@@ -418,6 +418,20 @@ function RouteComponent() {
   }, [currentIndex, virtualizer])
 
   const noMatch = members.length === 0 && Boolean(currentGroup?.all.length)
+
+  // A restored or stale group link falls back to the first group instead of
+  // showing an empty page.
+  const firstGroupName = proxies?.groups[0]?.name
+  if (!proxyMode.global && !currentGroup && firstGroupName) {
+    return (
+      <Navigate
+        to="/main/proxies/group/$name"
+        params={{ name: firstGroupName }}
+        search={(previous) => ({ q: previous.q })}
+        replace
+      />
+    )
+  }
 
   return (
     <>
