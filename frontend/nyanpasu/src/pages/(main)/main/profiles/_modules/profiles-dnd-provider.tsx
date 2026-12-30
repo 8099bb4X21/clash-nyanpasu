@@ -14,7 +14,6 @@ import {
   sectionId,
   sectionItemsOf,
   sidebarFolderId,
-  withoutProfile,
   type SectionItems,
 } from './resolve-profile-drop'
 import { useProfileLayout } from './use-profile-layout'
@@ -36,13 +35,11 @@ export default function ProfilesDndProvider({ children }: PropsWithChildren) {
     query: { data: profiles },
   } = useProfile()
 
-  // The current profile is listed above the sections, so it has no place in
-  // them to drag over or to drop on.
-  const currentUid = profiles?.current
-
+  // The current profile keeps its place in its section, so it can be dragged
+  // and dropped like any other card.
   const current = useMemo(
-    () => (layout ? withoutProfile(sectionItemsOf(layout), currentUid) : {}),
-    [layout, currentUid],
+    () => (layout ? sectionItemsOf(layout) : {}),
+    [layout],
   )
 
   // Handlers and announcements read the latest values through refs: a drag

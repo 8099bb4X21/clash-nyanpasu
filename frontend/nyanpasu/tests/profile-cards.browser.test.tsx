@@ -202,11 +202,7 @@ test.for(['en', 'zh-cn'] as const)(
             ?.textContent,
       )
       .toBe('136 GiB')
-    expect(
-      card('remote')
-        .querySelector('[role="meter"]')
-        ?.getAttribute('aria-valuenow'),
-    ).toBe('68')
+    expect(card('remote').querySelector('[role="meter"]')).toBeNull()
     await expect
       .poll(
         () =>
@@ -260,7 +256,7 @@ test.for(['en', 'zh-cn'] as const)(
       (button) =>
         button.getAttribute('aria-label') === m.profile_active_title(),
     )!
-    expect(activateButton.textContent).toContain(m.profile_active_title())
+    expect(activateButton.textContent).toContain(m.profile_active_action())
     activateButton.click()
     await expect.poll(() => card('local').dataset.active).toBe('true')
     expect(

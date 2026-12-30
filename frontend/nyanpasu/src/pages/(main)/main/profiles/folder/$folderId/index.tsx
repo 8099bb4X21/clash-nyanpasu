@@ -48,12 +48,7 @@ function RouteComponent() {
 
   const folder = layout?.folders.find((item) => item.id === folderId)
 
-  // The current profile is listed first and stays out of the section, as on
-  // the All profiles page.
-  const active = folder?.members.includes(profiles?.current ?? '')
-    ? profiles?.items.find((item) => item.uid === profiles?.current)
-    : undefined
-
+  // The current profile keeps its place in the folder, like every other card.
   const members = new Map(
     (profiles?.items ?? []).map((item) => [item.uid, item]),
   )
@@ -64,17 +59,11 @@ function RouteComponent() {
 
   const globalTransforms = new Set(profiles?.global_transforms)
 
-  const overflows = useListOverflows(
-    listRef,
-    sectionProfiles.length + (active ? 1 : 0),
-  )
+  const overflows = useListOverflows(listRef, sectionProfiles.length)
 
-  // The cards render a batch at a time from the top, the active one first.
-  const shown = useProgressiveCount(sectionProfiles.length + (active ? 1 : 0))
-  const shownProfiles = sectionProfiles.slice(
-    0,
-    Math.max(0, shown - (active ? 1 : 0)),
-  )
+  // The cards render a batch at a time from the top.
+  const shown = useProgressiveCount(sectionProfiles.length)
+  const shownProfiles = sectionProfiles.slice(0, shown)
 
   // While the profiles load there is no layout, and no way to tell a folder
   // that is missing from one not yet known.
@@ -99,23 +88,9 @@ function RouteComponent() {
       ) : (
         <div
           ref={listRef}
-          className="flex min-h-0 flex-1 flex-col gap-3 p-4 pt-0"
+          className="flex min-h-0 flex-1 flex-col gap-3 p-2 pt-0"
           data-slot="profiles-list"
         >
-          {active && shown > 0 && (
-            <div
-              className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-              data-slot="profiles-active"
-            >
-              <GridViewProfile
-                profile={active}
-                profiles={profiles?.items ?? []}
-                index={0}
-                isGlobal={globalTransforms.has(active.uid)}
-              />
-            </div>
-          )}
-
           {sectionProfiles.length > 0 && (
             <ProfileSection folder={folderId} empty={false}>
               {shownProfiles.map((profile, index) => (

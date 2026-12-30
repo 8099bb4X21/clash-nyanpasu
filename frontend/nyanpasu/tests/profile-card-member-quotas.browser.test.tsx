@@ -77,7 +77,7 @@ test('composition renders one quota row per member with quota data', async ({
     <TooltipProvider>
       <SharedTooltip>
         <div className="bg-surface text-on-surface w-full p-4">
-          <ProfileCardMemberQuotas quotas={quotas} featured={false} />
+          <ProfileCardMemberQuotas quotas={quotas} />
         </div>
       </SharedTooltip>
     </TooltipProvider>,
@@ -98,7 +98,7 @@ test('composition renders one quota row per member with quota data', async ({
   expect(rows[1].textContent).toContain('First')
   expect(rows[1].textContent).toContain(formatBytes(2_000))
   expect(rows[1].querySelector('p')).toBeNull()
-  expect(document.querySelectorAll('[role="meter"]')).toHaveLength(2)
+  expect(document.querySelectorAll('[role="meter"]')).toHaveLength(0)
 })
 
 test('members without quota data are skipped and produce no rows', async ({
@@ -113,7 +113,7 @@ test('members without quota data are skipped and produce no rows', async ({
   const view = await render(
     <TooltipProvider>
       <SharedTooltip>
-        <ProfileCardMemberQuotas quotas={quotas} featured />
+        <ProfileCardMemberQuotas quotas={quotas} />
       </SharedTooltip>
     </TooltipProvider>,
   )

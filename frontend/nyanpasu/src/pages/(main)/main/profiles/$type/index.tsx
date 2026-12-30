@@ -47,7 +47,7 @@ function RouteComponent() {
     <>
       <ProfilesHeader />
 
-      <ProfilesList className="min-h-0 flex-1 p-4 pt-0" />
+      <ProfilesList className="min-h-0 flex-1 p-2 pt-0" />
 
       <ImportButton
         kind={type === ProfileType.Profile ? 'file' : (type as CreateKind)}

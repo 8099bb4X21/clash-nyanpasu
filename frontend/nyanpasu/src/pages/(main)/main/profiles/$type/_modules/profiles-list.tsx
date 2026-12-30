@@ -94,9 +94,7 @@ function TransformList({
           <div
             ref={gridRef}
             className={cn(
-              'grid content-start gap-3',
-              'md:grid-cols-2',
-              'xl:grid-cols-3',
+              'grid grid-cols-[repeat(auto-fill,minmax(216px,1fr))] content-start gap-2',
               className,
             )}
             data-slot="profiles-grid"

@@ -39,23 +39,18 @@ export default function ProfileSections({
 
   const globalTransforms = new Set(profiles?.global_transforms)
 
-  // The current profile is listed first, above every folder, and not in the
-  // section of its folder.
-  const active = profiles?.current ? configs.get(profiles.current) : undefined
-
   const listRef = useRef<HTMLDivElement>(null)
 
   const overflows = useListOverflows(listRef, configs.size)
 
-  // The cards render a batch at a time from the top: the active one, then
-  // each section's in turn. A section whose cards wait shows its heading.
+  // The cards render a batch at a time from the top of each section in turn.
+  // A section whose cards wait shows its heading.
   let budget = useProgressiveCount(configs.size)
   const take = <T,>(list: T[]) => {
     const taken = list.slice(0, budget)
     budget -= taken.length
     return taken
   }
-  const shownActive = active && take([active])[0]
 
   if (configs.size === 0) {
     return (
@@ -75,8 +70,7 @@ export default function ProfileSections({
       (uid) => configs.get(uid) ?? [],
     )
 
-    // Without folders, a list of just the active profile has no use for a
-    // place to drop one.
+    // Without folders, an empty list has no heading and no drop target.
     if (!folder && folders.length === 0 && sectionProfiles.length === 0) {
       return null
     }
@@ -127,20 +121,6 @@ export default function ProfileSections({
           )}
           data-slot="profiles-sections"
         >
-          {shownActive && (
-            <div
-              className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-              data-slot="profiles-active"
-            >
-              <GridViewProfile
-                profile={shownActive}
-                profiles={profiles?.items ?? []}
-                index={0}
-                isGlobal={globalTransforms.has(shownActive.uid)}
-              />
-            </div>
-          )}
-
           {folders.map((folder) => renderSection(folder, folder.name))}
 
           {renderSection(

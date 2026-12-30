@@ -183,25 +183,29 @@ const renderFolder = async (folderId: string) => {
   return { view, router, layouts, imports, card }
 }
 
-test('a folder page lists its profiles with the current one first', async () => {
+test('a folder page lists its profiles with the current one in place', async () => {
   const { view, card } = await renderFolder('f1')
 
   await expect.element(view.getByText('Work').first()).toBeInTheDocument()
   await expect.poll(() => card('b')).not.toBeNull()
 
-  // The current profile is featured above the section; `c` and `d` are not
+  // The current profile keeps its place in the section; `c` and `d` are not
   // members.
-  const active = view.container.querySelector('[data-slot="profiles-active"]')!
-  expect(active.contains(card('a'))).toBe(true)
   await expect.poll(() => card('a')?.dataset.active).toBe('true')
-
   const section = view.container.querySelector(
     '[data-slot="profiles-folder-section"][data-folder="f1"]',
   )!
+  expect(section.contains(card('a'))).toBe(true)
   expect(section.contains(card('b'))).toBe(true)
-  expect(section.contains(card('a'))).toBe(false)
+  expect(
+    card('a')!.compareDocumentPosition(card('b')!) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy()
   expect(card('c')).toBeNull()
   expect(card('d')).toBeNull()
+  expect(
+    view.container.querySelector('[data-slot="profiles-active"]'),
+  ).toBeNull()
 
   // One section, so no heading to collapse.
   expect(

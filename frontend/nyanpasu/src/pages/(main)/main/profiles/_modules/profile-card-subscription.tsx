@@ -1,8 +1,6 @@
 import RefreshRounded from '~icons/material-symbols/refresh-rounded'
 import type { ReactNode } from 'react'
 import { Button } from '@nyanpasu/ui/button'
-import { LinearProgress } from '@nyanpasu/ui/progress'
-import { SharedTooltipTrigger } from '@nyanpasu/ui/shared-tooltip'
 import { usePublish } from '@/components/activity/activity-provider'
 import { useBlockTask } from '@/components/providers/block-task-provider'
 import {
@@ -67,7 +65,7 @@ export function ProfileCardUpdate({
     <ProfileCardAction label={m.profile_subscription_update()}>
       <Button
         icon
-        className="size-9 shrink-0 sm:size-11"
+        className="size-8 shrink-0"
         disabled={disabled}
         loading={task.isPending}
         aria-label={m.profile_subscription_update()}
@@ -96,11 +94,10 @@ export default function ProfileCardSubscription({
   return (
     <div
       data-slot="profile-card-subscription"
-      className="flex min-h-0 flex-1 flex-col justify-evenly gap-2"
+      className="flex min-h-0 flex-1 flex-col justify-evenly gap-1"
     >
       {isConfigItem(profile) && (
         <ProfileCardMetric
-          featured={featured}
           label={remainingLabel}
           value={quota ? formatBytes(quota.remaining) : undefined}
           hint={
@@ -111,11 +108,9 @@ export default function ProfileCardSubscription({
               : m.profile_card_quota_unknown()
           }
           showHint={featured || !quota}
-          percent={quota?.remainingPercent}
-          percentLabel={remainingLabel}
         >
           {quota && quota.overage > 0 && (
-            <p className="text-error mt-1 text-sm">
+            <p className="text-error text-xs">
               {m.profile_card_overage({
                 value: formatBytes(quota.overage),
               })}
@@ -154,56 +149,37 @@ export default function ProfileCardSubscription({
 }
 
 function ProfileCardMetric({
-  featured,
   label,
   value,
   hint,
-  percent,
-  percentLabel,
   children,
   showHint = true,
 }: {
-  featured: boolean
   label: string
   value?: string
   hint: string
-  percent?: number
-  percentLabel: string
   children?: ReactNode
   showHint?: boolean
 }) {
   return (
     <>
-      <p className="text-on-surface-variant text-sm">{label}</p>
-      {value !== undefined && (
-        <p
-          data-slot="profile-card-remaining"
-          className={cn(
-            'font-medium tabular-nums',
-            featured ? 'text-3xl sm:text-4xl' : 'text-2xl',
-          )}
-        >
-          {value}
-        </p>
-      )}
-      {showHint && hint && (
-        <p className="text-on-surface-variant text-sm">{hint}</p>
-      )}
+      <div className="flex min-w-0 items-baseline gap-1.5">
+        <p className="text-on-surface-variant shrink-0 text-xs">{label}</p>
+        {value !== undefined && (
+          <p
+            data-slot="profile-card-remaining"
+            className="text-xl leading-[22px] font-medium tabular-nums"
+          >
+            {value}
+          </p>
+        )}
+        {showHint && hint && (
+          <p className="text-on-surface-variant ml-auto min-w-0 truncate text-xs">
+            {hint}
+          </p>
+        )}
+      </div>
       {children}
-      {percent !== undefined && (
-        <SharedTooltipTrigger
-          content={`${percentLabel} ${Math.round(percent)}%${hint ? ` · ${hint}` : ''}`}
-        >
-          <div data-slot="profile-card-quota" className="w-full">
-            <LinearProgress
-              className="h-1.5 motion-reduce:[&>div]:transition-none"
-              value={percent}
-              role="meter"
-              aria-label={percentLabel}
-            />
-          </div>
-        </SharedTooltipTrigger>
-      )}
     </>
   )
 }
@@ -248,28 +224,21 @@ export function compositionMemberQuotasOf(
 
 export function ProfileCardMemberQuotas({
   quotas,
-  featured,
 }: {
   quotas: CompositionMemberQuota[]
-  featured: boolean
 }) {
-  const remainingLabel = m.profile_card_remaining()
-
   return (
     <div
       data-slot="profile-card-member-quotas"
-      className={cn(
-        'flex min-h-0 flex-1 flex-col justify-evenly',
-        featured ? 'gap-3' : 'gap-2',
-      )}
+      className="flex min-h-0 flex-1 flex-col justify-evenly gap-1"
     >
       {quotas.map(({ uid, name, quota, expiry }) => (
         <div
           key={uid}
           data-slot="profile-card-member-quota"
-          className="flex min-w-0 flex-col gap-1"
+          className="flex min-w-0 flex-col gap-0.5"
         >
-          <div className="flex min-w-0 items-baseline justify-between gap-2 text-sm">
+          <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs">
             <span className="truncate">{name}</span>
             <span className="shrink-0 font-medium tabular-nums">
               {formatBytes(quota.remaining)}
@@ -279,19 +248,6 @@ export function ProfileCardMemberQuotas({
               </span>
             </span>
           </div>
-
-          <SharedTooltipTrigger
-            content={`${remainingLabel} ${Math.round(quota.remainingPercent)}%`}
-          >
-            <div data-slot="profile-card-quota" className="w-full">
-              <LinearProgress
-                className="h-1.5 motion-reduce:[&>div]:transition-none"
-                value={quota.remainingPercent}
-                role="meter"
-                aria-label={`${name} · ${remainingLabel}`}
-              />
-            </div>
-          </SharedTooltipTrigger>
 
           {expiry && (
             <p className="text-on-surface-variant text-xs">
@@ -333,10 +289,9 @@ export function ProfileCardTraffic({
   return (
     <div
       data-slot="profile-card-subscription"
-      className="flex min-h-0 flex-1 flex-col justify-evenly gap-2"
+      className="flex min-h-0 flex-1 flex-col justify-evenly gap-1"
     >
       <ProfileCardMetric
-        featured={featured}
         label={m.profile_card_recorded_traffic()}
         value={
           total !== undefined && !report.isPlaceholderData
@@ -350,7 +305,6 @@ export function ProfileCardTraffic({
               ? m.profile_card_traffic_loading()
               : ''
         }
-        percentLabel={m.profile_card_download_share()}
       />
       {featured &&
         usage &&

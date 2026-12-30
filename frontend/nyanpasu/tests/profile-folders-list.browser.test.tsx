@@ -270,14 +270,14 @@ test('profiles are listed by folder, then those in none', async () => {
     ),
   ).map((heading) => heading.textContent)
   expect(headings).toEqual([
-    'Work1',
+    'Work2',
     'Home1',
     'Travel0',
     `${m.profile_folder_section_ungrouped()}2`,
   ])
 
-  // The active profile `a` is a member of Work but listed apart.
-  expect(uidsIn('f1')).toEqual(['b'])
+  // The active profile `a` keeps its place in its folder.
+  expect(uidsIn('f1')).toEqual(['a', 'b'])
   expect(uidsIn('f2')).toEqual(['c'])
   expect(uidsIn('f3')).toEqual([])
   expect(uidsIn(null)).toEqual(['d', 'e'])
@@ -286,15 +286,12 @@ test('profiles are listed by folder, then those in none', async () => {
       ?.textContent,
   ).toBe(m.profile_folder_empty_hint())
 
-  // The active profile is the featured card, above every folder.
+  // The active profile is the featured card inside its own section.
   await expect.poll(() => card('a').dataset.active).toBe('true')
-  const active = view.container.querySelector('[data-slot="profiles-active"]')!
-  expect(active.contains(card('a'))).toBe(true)
+  expect(section('f1').contains(card('a'))).toBe(true)
   expect(
-    active.compareDocumentPosition(section('f1')) &
-      Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy()
-  expect(section('f1').contains(card('a'))).toBe(false)
+    view.container.querySelector('[data-slot="profiles-active"]'),
+  ).toBeNull()
 })
 
 test('without folders the list is a plain grid with no heading', async () => {
@@ -311,7 +308,7 @@ test('without folders the list is a plain grid with no heading', async () => {
   ).toHaveLength(1)
   expect(
     view.container.querySelector('[data-slot="profiles-active"]'),
-  ).not.toBeNull()
+  ).toBeNull()
 })
 
 test('a section collapses and the choice is stored per folder', async () => {
@@ -326,7 +323,7 @@ test('a section collapses and the choice is stored per folder', async () => {
       .querySelector('[data-slot="profiles-folder-section-toggle"]')
       ?.getAttribute('aria-expanded'),
   ).toBe('false')
-  expect(uidsIn('f1')).toEqual(['b'])
+  expect(uidsIn('f1')).toEqual(['a', 'b'])
 
   section('f1')
     .querySelector<HTMLElement>('[data-slot="profiles-folder-section-toggle"]')!
@@ -353,7 +350,7 @@ test('a card dropped on another section moves there in one commit', async () => 
     [],
   ])
   expect(layouts[0].ungrouped).toEqual(['e'])
-  await expect.poll(() => uidsIn('f1')).toHaveLength(2)
+  await expect.poll(() => uidsIn('f1')).toHaveLength(3)
   expect(section('f1').contains(card('d'))).toBe(true)
   expect(layouts).toHaveLength(1)
 })
@@ -385,12 +382,19 @@ test('the active card cannot be dragged', async () => {
   expect(uidsIn(null)).toEqual(['d', 'e'])
 })
 
-test('the active card cannot receive a drop', async () => {
+test('the active card receives a drop like any other card', async () => {
   const { layouts, body, card, uidsIn } = await renderPage()
 
   await drag(body('d'), card('a'))
-  await expect.poll(() => uidsIn(null)).toEqual(['d', 'e'])
-  expect(layouts).toEqual([])
+  await expect.poll(() => layouts).toHaveLength(1)
+  expect(layouts[0].folders.map((folder) => folder.members)).toEqual([
+    expect.arrayContaining(['a', 'b', 'd']),
+    ['c'],
+    [],
+  ])
+  expect(layouts[0].ungrouped).toEqual(['e'])
+  await expect.poll(() => uidsIn('f1')).toHaveLength(3)
+  expect(uidsIn(null)).toEqual(['e'])
 })
 
 test('dropping a card on a sidebar folder moves it once, without moving its element', async () => {

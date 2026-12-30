@@ -118,11 +118,11 @@ export const GridViewProfile = memo(function GridViewProfile({
             className={cn(
               'relative isolate flex min-w-0 cursor-default flex-col justify-between select-none',
               !activeProfile.isActive && 'active:cursor-grabbing',
-              isProxyProfile(profile)
-                ? featured
-                  ? 'rounded-extra-large-increased order-first col-span-full h-72'
-                  : 'h-60'
-                : 'min-h-40',
+              // 176px is the shared compact height. min-h rather than a
+              // fixed h: a heavy card (the active one with extra rows, or a
+              // composition with several member quotas) grows instead of
+              // clipping, and grid stretch keeps each row level.
+              isProxyProfile(profile) ? 'min-h-44' : 'min-h-40',
               isDragging && 'shadow-lg',
             )}
             asChild
@@ -156,15 +156,10 @@ export const GridViewProfile = memo(function GridViewProfile({
                 {activeProfile.isActive && <ActiveGradient cardRef={cardRef} />}
 
                 <CardHeader
-                  className="relative flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center"
+                  className="relative flex items-center justify-between gap-2 px-4 pt-2 pb-0.5"
                   data-slot="profile-card-title"
                 >
-                  <TextMarquee
-                    className={cn(
-                      'w-full min-w-0 flex-1 sm:w-auto',
-                      featured && 'text-xl sm:text-2xl',
-                    )}
-                  >
+                  <TextMarquee className="min-w-0 flex-1">
                     {profile.name}
                   </TextMarquee>
 
@@ -178,7 +173,7 @@ export const GridViewProfile = memo(function GridViewProfile({
                 <CardContent
                   className={cn(
                     'relative min-h-0 flex-1 overflow-hidden py-0',
-                    isProxyProfile(profile) && !featured ? 'gap-1' : 'gap-2',
+                    isProxyProfile(profile) ? 'gap-1' : 'gap-2',
                   )}
                 >
                   <ProfileCardFeatures
@@ -194,20 +189,21 @@ export const GridViewProfile = memo(function GridViewProfile({
                       featured={featured}
                     />
                   ) : memberQuotas.length > 0 ? (
-                    <ProfileCardMemberQuotas
-                      quotas={memberQuotas}
-                      featured={featured}
-                    />
+                    <ProfileCardMemberQuotas quotas={memberQuotas} />
                   ) : isConfigItem(profile) ? (
                     <ProfileCardTraffic profile={profile} featured={featured} />
                   ) : null}
                 </CardContent>
 
-                <CardFooter className="relative shrink-0 flex-row items-center justify-between">
+                <CardFooter
+                  className="relative shrink-0 flex-row items-center justify-between px-1.5 py-0.5"
+                  data-slot="profile-card-footer"
+                >
                   {isProxyProfile(profile) ? (
                     <Button
                       variant="stroked"
-                      className="flex shrink-0 items-center gap-2 px-4 text-xs"
+                      size="xs"
+                      className="flex shrink-0 items-center gap-1.5 px-2 text-xs"
                       disabled={isPending}
                       aria-label={
                         activeProfile.isActive
@@ -226,14 +222,14 @@ export const GridViewProfile = memo(function GridViewProfile({
                         <PowerSettingsNewRounded aria-hidden />
                       )}
                       {activeProfile.isActive
-                        ? m.profile_deactivate_title()
-                        : m.profile_active_title()}
+                        ? m.profile_deactivate_action()
+                        : m.profile_active_action()}
                     </Button>
                   ) : (
                     <span />
                   )}
 
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-0.5">
                     {remote && (
                       <ProfileCardUpdate
                         profile={profile}
@@ -257,7 +253,7 @@ export const GridViewProfile = memo(function GridViewProfile({
                         <DialogTrigger asChild>
                           <Button
                             icon
-                            className="size-9 sm:size-11"
+                            className="size-8"
                             disabled={isPending}
                             aria-label={m.profile_script_storage_title()}
                             data-slot="profile-card-script-storage"
@@ -273,7 +269,7 @@ export const GridViewProfile = memo(function GridViewProfile({
                         <ViewContent
                           profile={profile}
                           icon
-                          className="size-9 sm:size-11"
+                          className="size-8"
                           disabled={isPending}
                           aria-label={m.profile_view_content_title()}
                         >
@@ -286,7 +282,7 @@ export const GridViewProfile = memo(function GridViewProfile({
                     )}
 
                     <ProfileCardAction label={m.profile_view_details_title()}>
-                      <Button icon className="size-9 sm:size-11" asChild>
+                      <Button icon className="size-8" asChild>
                         <Link
                           to="/main/profiles/$type/detail/$uid"
                           params={{

@@ -28,7 +28,7 @@ export const ProfileCardChip = ({
 }: ComponentProps<'span'>) => (
   <Badge
     className={cn(
-      'h-auto gap-1 px-3 py-1 text-xs font-bold backdrop-blur-md',
+      'h-auto gap-1 px-2 py-0.5 text-xs font-bold backdrop-blur-md',
       className,
     )}
     {...props}
@@ -136,7 +136,7 @@ export default function ProfileCardFeatures({
                 aria-expanded={transformsOpen}
                 aria-describedby={transformDetailsId}
                 onClick={() => setTransformsOpen((prev) => !prev)}
-                className="bg-surface-container-highest text-on-surface-variant inline-flex h-auto min-w-0 items-center gap-1 px-3 py-1 text-xs font-bold backdrop-blur-md"
+                className="bg-surface-container-highest text-on-surface-variant inline-flex h-auto min-w-0 items-center gap-1 px-2 py-0.5 text-xs font-bold backdrop-blur-md"
               >
                 <LayersOutlineRounded className="size-3.5" aria-hidden />
                 {m.profile_card_transform_count({ count: transforms.length })}

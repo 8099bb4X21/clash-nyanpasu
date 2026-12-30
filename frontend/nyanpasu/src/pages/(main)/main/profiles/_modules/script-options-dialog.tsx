@@ -710,7 +710,7 @@ export function ScriptOptionsCardAction({
         <DialogTrigger asChild>
           <Button
             icon
-            className="size-9 sm:size-11"
+            className="size-8"
             disabled={disabled}
             aria-label={m.profile_script_options_title()}
             data-slot="profile-card-script-options"

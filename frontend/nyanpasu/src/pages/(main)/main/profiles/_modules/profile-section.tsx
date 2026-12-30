@@ -119,7 +119,7 @@ export default function ProfileSection({
           </div>
         ) : (
           <div
-            className="grid content-start gap-3 md:grid-cols-2 xl:grid-cols-3"
+            className="grid grid-cols-[repeat(auto-fill,minmax(216px,1fr))] content-start gap-2"
             data-slot="profiles-grid"
           >
             {children}
