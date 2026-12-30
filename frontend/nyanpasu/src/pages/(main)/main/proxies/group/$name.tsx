@@ -67,6 +67,7 @@ import {
 } from './_modules/node-list'
 import NodeListFilterDrawer from './_modules/node-list-filter-drawer'
 import {
+  HeaderDelayTestButton,
   HideUnavailableButton,
   LocateCurrentNodeButton,
   NodeSearchOverlay,
@@ -481,6 +482,13 @@ function RouteComponent() {
             search={search}
             onSearchChange={setSearch}
           />
+
+          {canProxy && (
+            <HeaderDelayTestButton
+              name={proxyGroupName}
+              delayOptions={delayOptions}
+            />
+          )}
 
           {currentGroup?.fixed && currentGroup.capabilities.clearFixed && (
             <Button

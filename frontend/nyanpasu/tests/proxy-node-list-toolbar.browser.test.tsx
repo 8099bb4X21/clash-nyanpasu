@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { TooltipProvider } from '@nyanpasu/ui/tooltip'
+import { BlockTaskProvider } from '@/components/providers/block-task-provider'
 import { type NodeView } from '@/pages/(main)/main/proxies/group/_modules/node-list'
 import {
+  HeaderDelayTestButton,
   HideUnavailableButton,
   LocateCurrentNodeButton,
   NodeSearchOverlay,
@@ -12,6 +14,7 @@ import {
   SortNodesButton,
 } from '@/pages/(main)/main/proxies/group/_modules/node-list-toolbar'
 import { m } from '@/paraglide/messages'
+import type { ClashDelayOptions } from '@nyanpasu/query'
 
 async function renderSearch({ initial = '' }: { initial?: string } = {}) {
   const onSearchChange = vi.fn()
@@ -200,4 +203,86 @@ test('an empty match says so', async () => {
   expect(
     screen.container.querySelector('[data-slot="proxies-node-no-match"]'),
   ).not.toBeNull()
+})
+
+// The header delay-test button runs the same per-group task as the
+// bottom-right FAB, with basic pending feedback only.
+
+const delayMocks = vi.hoisted(() => ({
+  mutateAsync: vi.fn<() => Promise<Record<string, number>>>(),
+}))
+
+vi.mock('@nyanpasu/query', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@nyanpasu/query')>()
+
+  return {
+    ...actual,
+    useClashProxies: () => ({
+      updateGroupDelay: { mutateAsync: delayMocks.mutateAsync },
+    }),
+  }
+})
+
+const DELAY_OPTIONS: ClashDelayOptions = { expected: null }
+
+async function renderHeaderDelay() {
+  return render(
+    <BlockTaskProvider>
+      <TooltipProvider>
+        <HeaderDelayTestButton name="group-a" delayOptions={DELAY_OPTIONS} />
+      </TooltipProvider>
+    </BlockTaskProvider>,
+  )
+}
+
+test('the header delay button issues the group delay test command', async () => {
+  let release!: (value: Record<string, number>) => void
+  delayMocks.mutateAsync.mockImplementation(
+    () =>
+      new Promise<Record<string, number>>((resolve) => {
+        release = resolve
+      }),
+  )
+
+  const screen = await renderHeaderDelay()
+  const button = screen.getByRole('button', {
+    name: m.proxies_group_delay_test_title(),
+  })
+
+  await button.click()
+  expect(delayMocks.mutateAsync).toHaveBeenCalledWith([
+    'group-a',
+    DELAY_OPTIONS,
+  ])
+
+  // While pending the label switches, and the button is busy and disabled.
+  const busy = screen.getByRole('button', {
+    name: m.proxies_group_delay_test_pending_title(),
+  })
+  await expect.element(busy).toBeDisabled()
+  await expect.element(busy).toHaveAttribute('aria-busy', 'true')
+
+  release({})
+  await expect
+    .element(
+      screen.getByRole('button', { name: m.proxies_group_delay_test_title() }),
+    )
+    .toBeEnabled()
+})
+
+test('the header delay button can run again after a failure', async () => {
+  delayMocks.mutateAsync
+    .mockRejectedValueOnce(new Error('timeout'))
+    .mockResolvedValueOnce({})
+
+  const screen = await renderHeaderDelay()
+  const title = m.proxies_group_delay_test_title()
+
+  await screen.getByRole('button', { name: title }).click()
+  await expect
+    .element(screen.getByRole('button', { name: title }))
+    .toBeEnabled()
+
+  await screen.getByRole('button', { name: title }).click()
+  expect(delayMocks.mutateAsync).toHaveBeenCalledTimes(2)
 })

@@ -1,3 +1,4 @@
+import BoltRounded from '~icons/material-symbols/bolt-rounded'
 import CloseRounded from '~icons/material-symbols/close-rounded'
 import Radar from '~icons/material-symbols/radar'
 import SearchRounded from '~icons/material-symbols/search-rounded'
@@ -20,7 +21,10 @@ import {
 import { EmptyState } from '@nyanpasu/ui/empty-state'
 import { SearchField } from '@nyanpasu/ui/search-field'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@nyanpasu/ui/tooltip'
+import { useBlockTask } from '@/components/providers/block-task-provider'
 import { m } from '@/paraglide/messages'
+import { useLockFn } from '@nyanpasu/hooks'
+import { useClashProxies, type ClashDelayOptions } from '@nyanpasu/query'
 import { cn } from '@nyanpasu/utils'
 import { NODE_SORTS, type NodeSort, type NodeView } from './node-list'
 
@@ -266,6 +270,59 @@ export function LocateCurrentNodeButton({
       </TooltipTrigger>
 
       <TooltipContent>{m.proxies_locate_current_node()}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+/**
+ * The compact header sibling of the bottom-right delay-test FAB: it runs the
+ * same per-group task (`delay-group-test-<name>`), with basic feedback only.
+ */
+export function HeaderDelayTestButton({
+  name,
+  delayOptions,
+  disabled = false,
+}: {
+  name: string
+  delayOptions: ClashDelayOptions
+  disabled?: boolean
+}) {
+  const { updateGroupDelay } = useClashProxies()
+
+  const blockTask = useBlockTask(`delay-group-test-${name}`, async () => {
+    await updateGroupDelay.mutateAsync([name, delayOptions])
+  })
+
+  const isPending = blockTask.isPending
+  const label = isPending
+    ? m.proxies_group_delay_test_pending_title()
+    : m.proxies_group_delay_test_title()
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          icon
+          className="size-8 shrink-0"
+          disabled={disabled || isPending}
+          aria-label={label}
+          aria-busy={isPending}
+          onClick={useLockFn(async () => {
+            try {
+              await blockTask.execute()
+            } catch {
+              // The FAB shows its own failure state; here basic feedback only.
+            }
+          })}
+          data-slot="proxies-node-delay-test-button"
+        >
+          <BoltRounded className="size-4" />
+        </Button>
+      </TooltipTrigger>
+
+      <TooltipContent>
+        <span>{label}</span>
+      </TooltipContent>
     </Tooltip>
   )
 }
