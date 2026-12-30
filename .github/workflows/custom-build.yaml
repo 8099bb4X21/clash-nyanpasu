@@ -1,0 +1,145 @@
+name: Custom Windows Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install --profile minimal --no-self-update
+
+      - uses: pnpm/action-setup@v6.1.1
+        name: Install pnpm
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: package.json
+          cache: 'pnpm'
+
+      - uses: Swatinem/rust-cache@v2.9.3
+        name: Cache Rust dependencies
+        with:
+          workspaces: 'backend'
+          cache-directories: node_modules/.cache/wasm-bindgen
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate frontend sources
+        run: |
+          pnpm run ops gen theme-wasm
+          pnpm --filter @nyanpasu/nyanpasu build
+
+      - name: Lint formatting
+        run: pnpm run lint:prettier
+
+      - name: Lint TypeScript
+        run: pnpm run lint:ts
+
+      - name: Install test browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Test route memory
+        run: >-
+          pnpm exec vitest run
+          frontend/nyanpasu/tests/route-memory.browser.test.ts
+          frontend/nyanpasu/tests/route-memory-sync.browser.test.tsx
+
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    env:
+      __CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT: '1'
+      CARGO_PROFILE_RELEASE_DEBUG: line-tables-only
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install --profile minimal --no-self-update
+
+      - name: Install cargo-about
+        uses: taiki-e/install-action@v2.90.8
+        with:
+          tool: cargo-about@0.9.2
+
+      - uses: pnpm/action-setup@v6.1.1
+        name: Install pnpm
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: package.json
+          cache: 'pnpm'
+
+      - uses: Swatinem/rust-cache@v2.9.3
+        name: Cache Rust dependencies
+        with:
+          workspaces: 'backend'
+          cache-directories: node_modules/.cache/wasm-bindgen
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare sidecars and resources
+        run: pnpm run prepare:check --nsis
+
+      - name: Build frontend packages
+        run: pnpm build:packages
+
+      # Keep the daily-build conventions (version 2.1.0-alpha+hash) but skip
+      # updater signing, which needs the upstream repository's secrets.
+      - name: Prepare nightly build
+        run: pnpm run ops release prepare-nightly --nsis --disable-updater
+
+      - name: Compile application
+        working-directory: backend/tauri
+        run: pnpm exec tauri build --no-bundle -f nightly -c ./tauri.nightly.conf.json
+
+      - name: Bundle NSIS installer
+        working-directory: backend/tauri
+        run: pnpm exec tauri bundle --bundles nsis -f nightly -c ./tauri.nightly.conf.json
+
+      - name: Portable bundle
+        run: pnpm run ops release portable
+        env:
+          RUST_ARCH: x86_64
+          VITE_WIN_PORTABLE: '1'
+
+      - name: Upload NSIS installer
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Clash.Nyanpasu-custom-windows-x86_64-nsis
+          path: |
+            ./backend/target/**/bundle/**/*.exe
+            ./backend/target/**/bundle/**/*.zip
+          if-no-files-found: error
+
+      - name: Upload portable package
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Clash.Nyanpasu-custom-windows-x86_64-portable
+          path: ./*_portable.zip
+          if-no-files-found: error
