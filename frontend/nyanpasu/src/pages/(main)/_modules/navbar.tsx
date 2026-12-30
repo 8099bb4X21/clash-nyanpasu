@@ -27,6 +27,7 @@ import { useCrumbParent } from '@/components/router/route-crumbs'
 import { useHeldTab } from '@/components/router/tab-swipe'
 import { m } from '@/paraglide/messages'
 import type { FileRoutesByTo } from '@/route-tree.gen'
+import { proxyGroupTarget } from '@/utils/route-memory'
 import { sectionOfPath, sectionOpenMode } from '@/utils/sections'
 import { useMatchesPlatform } from '@nyanpasu/platform/react'
 import { useClashProxies } from '@nyanpasu/query'
@@ -35,6 +36,7 @@ import { cn } from '@nyanpasu/utils'
 import {
   Link,
   useMatchRoute,
+  useRouterState,
   type LinkComponentProps,
   type RegisteredRouter,
 } from '@tanstack/react-router'
@@ -171,7 +173,7 @@ const NavbarLabel = ({ className, ...props }: ComponentProps<'span'>) => {
 
 // The proxies query changes with every delay result, so it is read here
 // rather than in the navbar: only this button renders on such a change, and
-// the memoized element skips even that unless the first group changes.
+// the memoized element skips even that unless the group it targets changes.
 // The explicit return type keeps the route tree, which imports this module,
 // from depending on the inferred type of the memoized element.
 const ProxiesNavbarButton = (): ReactElement => {
@@ -179,14 +181,21 @@ const ProxiesNavbarButton = (): ReactElement => {
     proxies: { data: proxies },
   } = useClashProxies()
 
-  const fristGroup = proxies?.groups[0]?.name
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
+
+  const targetGroup = proxyGroupTarget(
+    pathname,
+    proxies?.groups.map((group) => group.name),
+  )
 
   return useMemo(
     () =>
-      fristGroup ? (
+      targetGroup ? (
         <NavbarButton
           to="/main/proxies/group/$name"
-          params={{ name: fristGroup }}
+          params={{ name: targetGroup }}
           section="/main/proxies"
           icon={<Public />}
         >
@@ -197,7 +206,7 @@ const ProxiesNavbarButton = (): ReactElement => {
           <NavbarLabel>{m.navbar_label_proxies()}</NavbarLabel>
         </NavbarButton>
       ),
-    [fristGroup],
+    [targetGroup],
   )
 }
 

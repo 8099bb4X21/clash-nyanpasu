@@ -1,9 +1,14 @@
 import { AppContentScrollArea } from '@nyanpasu/ui/scroll-area'
 import { PageTitle } from '@/components/page-title'
+import { proxyGroupTarget } from '@/utils/route-memory'
 import { useIsCompact, useIsMobile } from '@nyanpasu/hooks'
 import { useClashProxies } from '@nyanpasu/query'
 import { cn } from '@nyanpasu/utils'
-import { createFileRoute, Navigate } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  Navigate,
+  useRouterState,
+} from '@tanstack/react-router'
 import ProxiesNavigate from './_modules/proxies-navigate'
 
 export const Route = createFileRoute('/(main)/main/proxies/')({
@@ -21,12 +26,19 @@ function DefaultGroupRedirect() {
     proxies: { data: proxies },
   } = useClashProxies()
 
-  const firstGroup = proxies?.groups[0]?.name
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
 
-  return firstGroup ? (
+  const targetGroup = proxyGroupTarget(
+    pathname,
+    proxies?.groups.map((group) => group.name),
+  )
+
+  return targetGroup ? (
     <Navigate
       to="/main/proxies/group/$name"
-      params={{ name: firstGroup }}
+      params={{ name: targetGroup }}
       search={(previous) => ({ q: previous.q })}
       replace
     />

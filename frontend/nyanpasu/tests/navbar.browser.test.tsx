@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { m } from '@/paraglide/messages'
+import { rememberProxyGroup } from '@/utils/route-memory'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -108,6 +109,87 @@ test('proxies updates re-render only the proxies button', async ({
 
   proxies.publish({ ...snapshot(0), groups: [{ name: 'Auto', hidden: false }] })
   await expect.poll(proxiesLink).toBe('/main/proxies/group/Auto')
+})
+
+test('the proxies navbar button reopens the last viewed group', async ({
+  onTestFinished,
+}) => {
+  localStorage.clear()
+  onTestFinished(() => localStorage.clear())
+  rememberProxyGroup('Manual')
+  proxies.publish({
+    groups: [
+      { name: 'Proxy', hidden: false },
+      { name: 'Auto', hidden: false },
+      { name: 'Manual', hidden: false },
+    ],
+    nodes: {},
+  })
+
+  const root = createRootRoute({
+    component: () => (
+      <>
+        <DefaultNavbar />
+        <Outlet />
+      </>
+    ),
+  })
+  const proxiesRoute = createRoute({
+    getParentRoute: () => root,
+    path: '/main/proxies',
+    validateSearch: ProxiesRoute.options.validateSearch,
+    component: Outlet,
+  })
+  const group = createRoute({
+    getParentRoute: () => proxiesRoute,
+    path: 'group/$name',
+  })
+  const profiles = createRoute({
+    getParentRoute: () => root,
+    path: '/main/profiles/$type',
+  })
+  const router = createRouter({
+    routeTree: root.addChildren([profiles, proxiesRoute.addChildren([group])]),
+    history: createMemoryHistory({
+      initialEntries: ['/main/profiles/profile'],
+    }),
+  })
+  const view = await render(<RouterProvider router={router} />)
+
+  const proxyLink = view.container.querySelector<HTMLAnchorElement>(
+    'a[href*="/main/proxies"]',
+  )
+  expect(proxyLink?.getAttribute('href')).toBe('/main/proxies/group/Manual')
+
+  proxyLink?.click()
+  await expect
+    .poll(() => router.state.location.pathname)
+    .toBe('/main/proxies/group/Manual')
+  await view.unmount()
+})
+
+test('the proxies navbar button falls back to the first group when the remembered group is gone', async ({
+  onTestFinished,
+}) => {
+  localStorage.clear()
+  onTestFinished(() => localStorage.clear())
+  rememberProxyGroup('Deleted')
+  proxies.publish(snapshot(0))
+
+  const router = createRouter({
+    routeTree: createRootRoute({ component: DefaultNavbar }),
+    history: createMemoryHistory({ initialEntries: ['/main/dashboard'] }),
+  })
+  const view = await render(<RouterProvider router={router} />)
+
+  await expect
+    .poll(() =>
+      view.container
+        .querySelector('a[href*="/main/proxies"]')
+        ?.getAttribute('href'),
+    )
+    .toBe('/main/proxies/group/Proxy')
+  await view.unmount()
 })
 
 const entryCases = [

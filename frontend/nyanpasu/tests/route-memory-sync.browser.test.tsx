@@ -1,7 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import RouteMemorySync from '@/components/providers/route-memory-sync'
-import { LAST_ROUTE_STORAGE_KEY } from '@/utils/route-memory'
+import {
+  LAST_PROXY_GROUP_STORAGE_KEY,
+  LAST_ROUTE_STORAGE_KEY,
+} from '@/utils/route-memory'
 import type { WindowAdapter } from '@nyanpasu/platform'
 import { PlatformProvider } from '@nyanpasu/platform/react'
 import {
@@ -85,11 +88,15 @@ test('the main window remembers the page it shows and each navigation', async ({
   await expect
     .poll(() => localStorage.getItem(LAST_ROUTE_STORAGE_KEY))
     .toBe('/main/proxies/group/group-a')
+  await expect
+    .poll(() => localStorage.getItem(LAST_PROXY_GROUP_STORAGE_KEY))
+    .toBe('group-a')
 
   router.history.push('/main/settings')
   await expect
     .poll(() => localStorage.getItem(LAST_ROUTE_STORAGE_KEY))
     .toBe('/main/settings')
+  expect(localStorage.getItem(LAST_PROXY_GROUP_STORAGE_KEY)).toBe('group-a')
 })
 
 test('other windows do not remember pages', async ({ onTestFinished }) => {
@@ -111,4 +118,5 @@ test('other windows do not remember pages', async ({ onTestFinished }) => {
   await expect.poll(() => router.state.status).toBe('idle')
   await new Promise((resolve) => setTimeout(resolve, 20))
   expect(localStorage.getItem(LAST_ROUTE_STORAGE_KEY)).toBeNull()
+  expect(localStorage.getItem(LAST_PROXY_GROUP_STORAGE_KEY)).toBeNull()
 })

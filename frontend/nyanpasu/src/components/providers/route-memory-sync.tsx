@@ -1,5 +1,9 @@
 import { useEffect } from 'react'
-import { rememberRoute } from '@/utils/route-memory'
+import {
+  proxyGroupFromRoute,
+  rememberProxyGroup,
+  rememberRoute,
+} from '@/utils/route-memory'
 import { useRuntime, useWindowLabel } from '@nyanpasu/platform/react'
 import { useRouterState } from '@tanstack/react-router'
 
@@ -20,7 +24,13 @@ export default function RouteMemorySync() {
     windowLabel === 'main'
 
   useEffect(() => {
-    if (remembers) rememberRoute(pathname)
+    if (!remembers) return
+
+    rememberRoute(pathname)
+
+    const proxyGroup = proxyGroupFromRoute(pathname)
+
+    if (proxyGroup !== null) rememberProxyGroup(proxyGroup)
   }, [pathname, remembers])
 
   return null
